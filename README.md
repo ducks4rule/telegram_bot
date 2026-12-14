@@ -1,6 +1,6 @@
 # Telegram Weekly Report Bot
 
-Checks configured websites and sends a Telegram digest of events matching your categories. Supports multiple LLM providers (Anthropic, Gemini).
+Checks configured websites and sends a Telegram digest of events matching your categories. Supports multiple LLM providers via OpenAI-compatible APIs.
 
 ## Setup
 
@@ -19,9 +19,11 @@ Checks configured websites and sends a Telegram digest of events matching your c
 
 ### 3. Get an LLM API Key
 
-Either:
-- **Anthropic**: get a key at [console.anthropic.com](https://console.anthropic.com/)
-- **Gemini**: get a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+Any OpenAI-compatible provider works. EU-hosted options:
+- **Mistral** (France): [console.mistral.ai](https://console.mistral.ai/) — Mistral Small 4 from $0.15/M tokens
+- **IONOS AI Model Hub** (Germany): [cloud.ionos.de](https://cloud.ionos.de/) — Mistral Small 24B from EUR 0.10/M tokens, BSI C5 certified
+
+Both offer GDPR-compliant processing with DPA, no training on your data, and OpenAI-compatible APIs.
 
 ### 4. Configure
 
@@ -142,9 +144,9 @@ category_groups:
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | Bot token from BotFather |
 | `TELEGRAM_CHAT_ID` | Your Telegram chat ID |
-| `GEMINI_API_KEY` | Google Gemini API key (if using Gemini) |
-| `ANTHROPIC_API_KEY` | Anthropic API key (if using Anthropic) |
-| `ANTHROPIC_BASE_URL` | Custom base URL for Anthropic (e.g. Azure Foundry) |
+| `GEMINI_API_KEY` | Gemini API key (if using Gemini) |
+| `ANTHROPIC_API_KEY` | API key for Anthropic-compatible providers |
+| `BASE_URL` | Custom base URL (for Mistral, IONOS, Azure, etc.) |
 
 ### `prompt_rules.yaml`
 
