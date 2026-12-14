@@ -37,27 +37,30 @@ Edit `.env` with your secrets. Edit `config.yaml` with your sources, categories,
 
 ### 5. Run
 
+Pull the pre-built image from GHCR:
+
 ```sh
 podman-compose up -d
 ```
 
-## Deployment
+Or build from source:
 
 ```sh
-git clone git@github.com:your-user/telegram_bot.git
-cd telegram_bot
-cp .env.example .env
-cp config.example.yaml config.yaml
-cp prompt_rules.example.yaml prompt_rules.yaml
-# edit all three files
-podman-compose up -d
+podman-compose up -d --build
 ```
 
-To update:
+## Updating
+
+Pull the latest image:
 
 ```sh
-cd telegram_bot
-git pull && podman-compose down && podman-compose up -d --build
+podman-compose pull && podman-compose up -d
+```
+
+Or rebuild from source:
+
+```sh
+git pull && podman-compose up -d --build
 ```
 
 ## Bot Commands
@@ -189,3 +192,7 @@ rules:
 ├── compose.yaml
 └── requirements.txt
 ```
+
+## Disclaimer
+
+This project was developed with the assistance of LLMs (large language models).
