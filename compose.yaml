@@ -1,5 +1,6 @@
 services:
   bot:
+    image: ghcr.io/ducks4rule/telegram_bot:latest
     build:
       context: .
       dockerfile: Containerfile
@@ -7,5 +8,5 @@ services:
     restart: unless-stopped
     env_file: .env
     volumes:
-      - ./config.yaml:/app/config.yaml
+      - ./config.yaml:/app/config.yaml:ro
       - ./prompt_rules.yaml:/app/prompt_rules.yaml:ro
