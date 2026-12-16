@@ -18,6 +18,7 @@ def _build_category_text(categories: list) -> str:
 
 def build_prompt(source_name: str, text: str, categories: list,
                  start: str, end: str, extract_urls: bool = False,
+                 source_urls: list[str] | None = None,
                  rules: list | None = None) -> str:
     cat_text = _build_category_text(categories)
 
@@ -29,10 +30,21 @@ def build_prompt(source_name: str, text: str, categories: list,
         '- "description": one-sentence summary',
     ]
     if extract_urls:
-        fields.append('- "url": direct link to the event page if available, otherwise null')
+        fields.append('- "url": direct link to the individual event detail page (a unique URL for this specific event). Do NOT use the listing/overview page URL. If no event-specific link exists, set to null')
 
     fields_text = "\n".join(fields)
     rules_text = "\n".join(f"- {r}" for r in (rules or []))
+
+    url_warning = ""
+    if extract_urls and source_urls:
+        examples = ", ".join(source_urls[:3])
+        url_warning = f"""
+URL RULES:
+- The "url" field must link to the INDIVIDUAL event page, not the listing page you are reading.
+- These are the listing page URLs (do NOT use them as event URLs): {examples}
+- Look for links in the content that point to individual event detail pages.
+- If you cannot find a specific event URL that is different from the listing page, set "url" to null.
+"""
 
     return f"""You are analyzing content from "{source_name}" to find events or items happening between {start} and {end}.
 
@@ -45,7 +57,7 @@ Extract any events, screenings, meetups, concerts, or other items that:
 
 STRICT RULES:
 {rules_text}
-
+{url_warning}
 Return a JSON array of objects with these fields:
 {fields_text}
 
@@ -104,14 +116,32 @@ PROVIDERS = {
 }
 
 
+def _normalize_url(url: str) -> str:
+    url = url.rstrip("/")
+    for prefix in ("https://www.", "http://www.", "https://", "http://"):
+        if url.startswith(prefix):
+            return url[len(prefix):]
+    return url
+
+
+def _strip_listing_urls(items: list[dict], source_urls: list[str]) -> None:
+    blocked = {_normalize_url(u) for u in source_urls}
+    for item in items:
+        url = item.get("url")
+        if url and _normalize_url(url) in blocked:
+            item["url"] = None
+
+
 async def analyze_source(source_name: str, text: str, categories: list,
-                         config: dict, extract_urls: bool = False) -> list[dict]:
+                         config: dict, extract_urls: bool = False,
+                         source_urls: list[str] | None = None) -> list[dict]:
     schedule = config["schedule"]
     range_start, range_end = next_week_range(schedule["timezone"], schedule["lookahead_days"])
     rules = config.get("prompt_rules", [])
     prompt = build_prompt(source_name, text, categories,
                           range_start.isoformat(), range_end.isoformat(),
-                          extract_urls=extract_urls, rules=rules)
+                          extract_urls=extract_urls, source_urls=source_urls,
+                          rules=rules)
 
     provider = config["llm"]["provider"]
     call_fn = PROVIDERS.get(provider)
@@ -140,6 +170,8 @@ async def analyze_source(source_name: str, text: str, categories: list,
         items = json.loads(raw)
         if not isinstance(items, list):
             return []
+        if extract_urls and source_urls:
+            _strip_listing_urls(items, source_urls)
         return items
     except (json.JSONDecodeError, IndexError):
         logger.warning("Failed to parse LLM response for %s: %.200s", source_name, raw_text)

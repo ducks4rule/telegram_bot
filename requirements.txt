@@ -4,3 +4,5 @@ trafilatura>=1.12
 google-genai>=1.0
 anthropic>=0.40
 pyyaml>=6.0
+icalendar>=6.0
+recurring-ical-events>=3.0

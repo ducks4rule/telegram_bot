@@ -8,7 +8,9 @@ from telegram.ext import ContextTypes
 from bot.config import CONSTANTS, load_config
 from bot.scraper import fetch_and_extract
 from bot.llm import analyze_source
+from bot.ics import fetch_ics_events
 from bot.report import format_report
+from bot.schedule import next_week_range
 
 logger = logging.getLogger(__name__)
 
@@ -66,13 +68,29 @@ async def _process_source(source: dict, categories: list, config: dict) -> tuple
     name = source["name"]
     urls = _expand_urls(source)
     source_type = source.get("type", "single")
-    extract_urls = source_type == "aggregator"
 
     if not urls:
         logger.warning("Skipping %s: no URLs configured", name)
         return name, []
 
-    logger.info("Checking %s (%d URLs)", name, len(urls))
+    logger.info("Checking %s (%d URLs, type=%s)", name, len(urls), source_type)
+
+    if source_type == "ics":
+        schedule = config["schedule"]
+        range_start, range_end = next_week_range(schedule["timezone"], schedule["lookahead_days"])
+        source_cats = source.get("categories") or []
+        default_category = source_cats[0] if source_cats else None
+        all_items = []
+        for url in urls:
+            try:
+                items = await fetch_ics_events(url, range_start, range_end,
+                                               default_category=default_category)
+                all_items.extend(items)
+            except Exception as e:
+                logger.error("Failed to fetch ICS from %s: %s", url, e)
+        return name, all_items
+
+    extract_urls = source_type == "aggregator"
 
     texts = []
     for url in urls:
@@ -85,7 +103,8 @@ async def _process_source(source: dict, categories: list, config: dict) -> tuple
         return name, []
 
     combined = "\n\n".join(texts)
-    items = await analyze_source(name, combined, categories, config, extract_urls=extract_urls)
+    items = await analyze_source(name, combined, categories, config,
+                                 extract_urls=extract_urls, source_urls=urls)
 
     if not extract_urls:
         for item in items:
